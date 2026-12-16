@@ -1,4 +1,4 @@
-using CpuAffinityUtility;
+﻿using CpuAffinityUtility;
 using GameLib.Plugin.RiotGames.Model;
 using NvAPIWrapper.Display;
 using RyzenSmu;
@@ -172,6 +172,11 @@ namespace Universal_x86_Tuning_Utility.Scripts
                             {
                                 CpuAffinityManager.SetGlobalAffinity(Convert.ToInt32(ryzenAdjCommandValueString));
                             }
+                            else if (ryzenAdjCommandString.Contains("Win-PowerPlan"))
+                            {
+                                // Actual Windows power scheme (powercfg /setactive), not overlay mode.
+                                PowerPlans.SetActiveScheme(ryzenAdjCommandValueString, automation != null);
+                            }
                             else if (ryzenAdjCommandString.Contains("Win-Power"))
                             {
                                 var scheme = ryzenAdjCommandValueString switch
@@ -187,6 +192,20 @@ namespace Universal_x86_Tuning_Utility.Scripts
                             else if (ryzenAdjCommandString.Contains("Win-CPU"))
                             {
                                 WindowsProcessorPower.Apply(ryzenAdjCommandValueString, automation != null);
+                            }
+                            else if (ryzenAdjCommandString.Contains("NVIDIA-DLPPC"))
+                            {
+                                bool enable = ryzenAdjCommandValueString is "1" or "true" or "on";
+                                Scripts.GPUs.NVIDIA.Dlppc.TrySet(enable, automation != null);
+                            }
+                            else if (ryzenAdjCommandString.Contains("NVIDIA-SMI"))
+                            {
+                                Scripts.GPUs.NVIDIA.NvidiaSmi.ApplyCommand(ryzenAdjCommandValueString, automation != null);
+                            }
+                            else if (ryzenAdjCommandString.Equals("Tongfang-USBPower", StringComparison.OrdinalIgnoreCase))
+                            {
+                                bool enable = ryzenAdjCommandValueString is "1" or "true" or "on";
+                                TongfangUsbPower.TrySet(enable, automation != null);
                             }
                             else if (ryzenAdjCommandString.Contains("ASUS"))
                             {
@@ -469,7 +488,7 @@ namespace Universal_x86_Tuning_Utility.Scripts
                         }
                     }
                 }
-            } 
+            }
             catch (Exception ex)
             {
                 DiagnosticLogger.LogError(ex, "Failed to apply ASUS WMI settings");

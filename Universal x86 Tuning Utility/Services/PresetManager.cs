@@ -1,4 +1,4 @@
-using Newtonsoft.Json;
+﻿using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -195,6 +195,27 @@ namespace Universal_x86_Tuning_Utility.Services
 
         public int ccdAffinity { get; set; }
         public int powerMode { get; set; }
+
+        /// <summary>Windows power scheme GUID or alias (SCHEME_BALANCED / SCHEME_MAX / SCHEME_MIN). Empty = do not change.</summary>
+        public string windowsPowerPlan { get; set; } = "";
+
+        /// <summary>-1 = do not change, 0 = disable DLPPC, 1 = enable DLPPC.</summary>
+        public int nvidiaDlppc { get; set; } = -1;
+
+        /// <summary>-1 = do not change, 0 = disable USB power on shutdown, 1 = enable.</summary>
+        public int tongfangUsbPower { get; set; } = -1;
+
+        // nvidia-smi controls ( -1 / false = do not change )
+        public bool isNvidiaSmiGpuClock { get; set; }
+        public int nvidiaSmiGpuClockMin { get; set; } = 500;
+        public int nvidiaSmiGpuClockMax { get; set; } = 2700;
+        public int nvidiaSmiGpuClockMode { get; set; } = -1; // -1 = omit --mode
+        public bool isNvidiaSmiMemClock { get; set; }
+        public int nvidiaSmiMemClockMin { get; set; } = 9000;
+        public int nvidiaSmiMemClockMax { get; set; } = 15000;
+        public bool isNvidiaSmiPowerLimit { get; set; }
+        public int nvidiaSmiPowerLimit { get; set; } = 150;
+        public bool isNvidiaSmiResetClocks { get; set; }
 
         public int windowsBoostMode { get; set; }
         public bool isWindowsMinState { get; set; }

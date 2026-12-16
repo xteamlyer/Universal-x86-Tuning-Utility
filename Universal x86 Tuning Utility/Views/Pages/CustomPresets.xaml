@@ -2637,6 +2637,172 @@ Icon="{ui:SymbolIcon Power20}" Margin="0,8,15,0" Visibility="{Binding PowerModeV
                             </Grid>
                         </ui:CardControl.Header>
                     </ui:CardControl>
+
+                    <ui:CardControl Name="sdWindowsPowerPlan"
+IsEnabled="True"
+Icon="{ui:SymbolIcon BatteryCharge20}" Margin="0,8,15,0" Visibility="{Binding PowerModeVisibility}">
+                        <ui:CardControl.Header>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock
+                FontSize="14"
+                FontWeight="Medium"
+                Text="Windows Power Plan" />
+                                    <TextBlock
+                FontSize="12"
+                Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                Text="Changes the actual Windows power plan (powercfg scheme), not the Power Mode overlay."/>
+                                </StackPanel>
+                                <ComboBox
+            Grid.Column="1"
+            VerticalAlignment="Center"
+            ItemsSource="{Binding WindowsPowerPlanOptions}"
+            SelectedIndex="{Binding WindowsPowerPlanIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+            MinWidth="200" Name="cbxWindowsPowerPlan" Height="37" />
+                            </Grid>
+                        </ui:CardControl.Header>
+                    </ui:CardControl>
+
+                    <ui:CardControl Name="sdNvidiaDlppc"
+IsEnabled="True"
+Icon="{ui:SymbolIcon DesktopSignal20}" Margin="0,8,15,0" Visibility="{Binding NvidiaDlppcVisibility}">
+                        <ui:CardControl.Header>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock
+                FontSize="14"
+                FontWeight="Medium"
+                Text="NVIDIA DLPPC" />
+                                    <TextBlock
+                FontSize="12"
+                Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                Text="Enable or disable the NVIDIA DLPPC_1X PERF_CF policy (undocumented NVAPI)."/>
+                                </StackPanel>
+                                <ComboBox
+            Grid.Column="1"
+            VerticalAlignment="Center"
+            SelectedIndex="{Binding NvidiaDlppcComboIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+            MinWidth="164" Name="cbxNvidiaDlppc" Height="37">
+                                    <ComboBoxItem Tag="-1">Don't change</ComboBoxItem>
+                                    <ComboBoxItem Tag="0">Disable</ComboBoxItem>
+                                    <ComboBoxItem Tag="1">Enable</ComboBoxItem>
+                                </ComboBox>
+                            </Grid>
+                        </ui:CardControl.Header>
+                    </ui:CardControl>
+
+                    <ui:CardExpander Name="sdNvidiaSmi"
+IsEnabled="True"
+Icon="{ui:SymbolIcon DesktopPulse20}" Margin="0,8,15,0" Visibility="{Binding NvidiaSmiVisibility}"
+IsExpanded="False">
+                        <ui:CardExpander.Header>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock FontSize="14" FontWeight="Medium" Text="NVIDIA SMI (Clock Lock / Power Limit)" />
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                               Text="Uses nvidia-smi -lgc / -lmc / -rgc / -rmc / -pl. Requires nvidia-smi and usually Administrator."/>
+                                </StackPanel>
+                            </Grid>
+                        </ui:CardExpander.Header>
+                        <StackPanel Margin="12,0,12,12">
+                            <CheckBox Content="Reset GPU &amp; memory clocks before applying locks (-rgc &amp;&amp; -rmc)"
+                                      IsChecked="{Binding IsNvidiaSmiResetClocksEnabled, Mode=TwoWay}" Margin="0,4,0,8"/>
+
+                            <CheckBox Content="Lock GPU clocks (-lgc)" IsChecked="{Binding IsNvidiaSmiGpuClockEnabled, Mode=TwoWay}" Margin="0,4,0,4"/>
+                            <Grid Margin="24,0,0,8" IsEnabled="{Binding IsNvidiaSmiGpuClockEnabled}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                    <TextBlock Text="Min (MHz)" FontSize="12" Opacity="0.8"/>
+                                    <ui:NumberBox Minimum="100" Maximum="4000" MaxDecimalPlaces="0"
+                                                  Value="{Binding NvidiaSmiGpuClockMin, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                    <TextBlock Text="Max (MHz)" FontSize="12" Opacity="0.8"/>
+                                    <ui:NumberBox Minimum="100" Maximum="4000" MaxDecimalPlaces="0"
+                                                  Value="{Binding NvidiaSmiGpuClockMax, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Mode (--mode)" FontSize="12" Opacity="0.8"/>
+                                    <ComboBox SelectedIndex="{Binding NvidiaSmiGpuModeComboIndex, Mode=TwoWay}"
+                                              ItemsSource="{Binding NvidiaSmiGpuModeOptions}" Height="37"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <CheckBox Content="Lock memory clocks (-lmc)" IsChecked="{Binding IsNvidiaSmiMemClockEnabled, Mode=TwoWay}" Margin="0,4,0,4"/>
+                            <Grid Margin="24,0,0,8" IsEnabled="{Binding IsNvidiaSmiMemClockEnabled}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                    <TextBlock Text="Min (MHz)" FontSize="12" Opacity="0.8"/>
+                                    <ui:NumberBox Minimum="100" Maximum="30000" MaxDecimalPlaces="0"
+                                                  Value="{Binding NvidiaSmiMemClockMin, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="Max (MHz)" FontSize="12" Opacity="0.8"/>
+                                    <ui:NumberBox Minimum="100" Maximum="30000" MaxDecimalPlaces="0"
+                                                  Value="{Binding NvidiaSmiMemClockMax, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <CheckBox Content="Set power limit (-pl)" IsChecked="{Binding IsNvidiaSmiPowerLimitEnabled, Mode=TwoWay}" Margin="0,4,0,4"/>
+                            <StackPanel Margin="24,0,0,0" IsEnabled="{Binding IsNvidiaSmiPowerLimitEnabled}" Orientation="Horizontal">
+                                <TextBlock Text="Watts" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <ui:NumberBox Minimum="20" Maximum="1000" MaxDecimalPlaces="0" Width="120"
+                                              Value="{Binding NvidiaSmiPowerLimit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </ui:CardExpander>
+
+                    <ui:CardControl Name="sdTongfangUsbPower"
+IsEnabled="True"
+Icon="{ui:SymbolIcon UsbPlug20}" Margin="0,8,15,0" Visibility="{Binding TongfangUsbPowerVisibility}">
+                        <ui:CardControl.Header>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock
+                FontSize="14"
+                FontWeight="Medium"
+                Text="Tongfang USB Power (Shutdown)" />
+                                    <TextBlock
+                FontSize="12"
+                Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                Text="USB power while the laptop is shut down (EC register via ACPIDriver)."/>
+                                </StackPanel>
+                                <ComboBox
+            Grid.Column="1"
+            VerticalAlignment="Center"
+            SelectedIndex="{Binding TongfangUsbPowerComboIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+            MinWidth="164" Name="cbxTongfangUsbPower" Height="37">
+                                    <ComboBoxItem Tag="-1">Don't change</ComboBoxItem>
+                                    <ComboBoxItem Tag="0">Disable</ComboBoxItem>
+                                    <ComboBoxItem Tag="1">Enable</ComboBoxItem>
+                                </ComboBox>
+                            </Grid>
+                        </ui:CardControl.Header>
+                    </ui:CardControl>
+
                     <ui:CardControl Name="sdAsusPower"
 IsEnabled="True"
 Icon="{ui:SymbolIcon Power20}" Margin="0,8,15,0" Visibility="{Binding AsusPowerVisibility}">

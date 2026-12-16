@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -817,8 +817,94 @@ public partial class CustomPresetsViewModel : PageViewModel, ICustomPresetComman
         [ObservableProperty]
         private Visibility _powerModeVisibility = Visibility.Visible;
 
+
         [ObservableProperty]
         private int _powerModeIndex = 0;
+
+        /// <summary>Selected Windows power plan GUID; empty string means "do not change".</summary>
+        [ObservableProperty]
+        private string _windowsPowerPlanGuid = "";
+
+        [ObservableProperty]
+        private ObservableCollection<string> _windowsPowerPlanOptions = new();
+
+        [ObservableProperty]
+        private ObservableCollection<string> _windowsPowerPlanGuids = new();
+
+        [ObservableProperty]
+        private int _windowsPowerPlanIndex = 0;
+
+
+        /// <summary>-1 = Don't change, 0 = Disable, 1 = Enable.</summary>
+        [ObservableProperty]
+        private int _nvidiaDlppcIndex = -1;
+
+        [ObservableProperty]
+        private Visibility _nvidiaDlppcVisibility = Visibility.Collapsed;
+
+        /// <summary>UI combo: 0 Don't change, 1 Disable, 2 Enable. Maps to NvidiaDlppcIndex -1/0/1.</summary>
+        public int NvidiaDlppcComboIndex
+        {
+            get => NvidiaDlppcIndex + 1;
+            set
+            {
+                int mapped = value - 1;
+                if (mapped < -1) mapped = -1;
+                if (mapped > 1) mapped = 1;
+                NvidiaDlppcIndex = mapped;
+                OnPropertyChanged();
+            }
+        }
+
+        /// <summary>-1 = Don't change, 0 = Disable, 1 = Enable.</summary>
+        [ObservableProperty]
+        private int _tongfangUsbPowerIndex = -1;
+
+        [ObservableProperty]
+        private Visibility _tongfangUsbPowerVisibility = Visibility.Collapsed;
+
+        public int TongfangUsbPowerComboIndex
+        {
+            get => TongfangUsbPowerIndex + 1;
+            set
+            {
+                int mapped = value - 1;
+                if (mapped < -1) mapped = -1;
+                if (mapped > 1) mapped = 1;
+                TongfangUsbPowerIndex = mapped;
+                OnPropertyChanged();
+            }
+        }
+
+        [ObservableProperty]
+        private Visibility _nvidiaSmiVisibility = Visibility.Collapsed;
+
+        [ObservableProperty] private bool _isNvidiaSmiGpuClockEnabled = false;
+        [ObservableProperty] private double _nvidiaSmiGpuClockMin = 500;
+        [ObservableProperty] private double _nvidiaSmiGpuClockMax = 2700;
+        [ObservableProperty] private int _nvidiaSmiGpuClockMode = -1; // -1 omit, 0/1 = --mode
+
+        [ObservableProperty] private bool _isNvidiaSmiMemClockEnabled = false;
+        [ObservableProperty] private double _nvidiaSmiMemClockMin = 9000;
+        [ObservableProperty] private double _nvidiaSmiMemClockMax = 15000;
+
+        [ObservableProperty] private bool _isNvidiaSmiPowerLimitEnabled = false;
+        [ObservableProperty] private double _nvidiaSmiPowerLimit = 150;
+
+        [ObservableProperty] private bool _isNvidiaSmiResetClocksEnabled = false;
+
+        [ObservableProperty]
+        private ObservableCollection<string> _nvidiaSmiGpuModeOptions = new() { "Default (omit)", "Mode 0", "Mode 1" };
+
+        public int NvidiaSmiGpuModeComboIndex
+        {
+            get => NvidiaSmiGpuClockMode < 0 ? 0 : NvidiaSmiGpuClockMode + 1;
+            set
+            {
+                NvidiaSmiGpuClockMode = value <= 0 ? -1 : value - 1;
+                OnPropertyChanged();
+            }
+        }
 
         [ObservableProperty]
         private Visibility _asusPowerVisibility = Visibility.Visible;
@@ -939,6 +1025,53 @@ public partial class CustomPresetsViewModel : PageViewModel, ICustomPresetComman
 
             presetManager = new PresetManager(Settings.Default.Path + GetPresetFileName());
 
+            // Windows power plans (actual schemes, not overlay mode)
+            try
+            {
+                WindowsPowerPlanOptions.Clear();
+                WindowsPowerPlanGuids.Clear();
+                WindowsPowerPlanOptions.Add("Don't change");
+                WindowsPowerPlanGuids.Add("");
+                foreach (var scheme in PowerPlans.ListSchemes())
+                {
+                    WindowsPowerPlanOptions.Add(scheme.Name + (scheme.IsActive ? " (active)" : ""));
+                    WindowsPowerPlanGuids.Add(scheme.Guid);
+                }
+            }
+            catch { /* ignore */ }
+
+            // DLPPC availability (NVIDIA private PERF_CF policy)
+            try
+            {
+                NvidiaDlppcVisibility = Scripts.GPUs.NVIDIA.Dlppc.IsSupported()
+                    ? Visibility.Visible : Visibility.Collapsed;
+            }
+            catch
+            {
+                NvidiaDlppcVisibility = Visibility.Collapsed;
+            }
+
+            // Tongfang USB power-while-shutdown (ACPIDriver)
+            try
+            {
+                TongfangUsbPowerVisibility = TongfangUsbPower.IsAvailable()
+                    ? Visibility.Visible : Visibility.Collapsed;
+            }
+            catch
+            {
+                TongfangUsbPowerVisibility = Visibility.Collapsed;
+            }
+
+            try
+            {
+                NvidiaSmiVisibility = Scripts.GPUs.NVIDIA.NvidiaSmi.IsAvailable()
+                    ? Visibility.Visible : Visibility.Collapsed;
+            }
+            catch
+            {
+                NvidiaSmiVisibility = Visibility.Collapsed;
+            }
+
             CcdAffinityVisibility = Visibility.Collapsed;
 
             ADLXVisibility = Visibility.Collapsed;
@@ -959,7 +1092,7 @@ public partial class CustomPresetsViewModel : PageViewModel, ICustomPresetComman
                     AmdCCD1COVisibility = Visibility.Collapsed;
                     AmdCCD2COVisibility = Visibility.Collapsed;
                 }
-                
+
                 if (Family.FAM is not (
                     Family.RyzenFamily.StrixHalo or
                     Family.RyzenFamily.StrixPoint or
@@ -975,7 +1108,7 @@ public partial class CustomPresetsViewModel : PageViewModel, ICustomPresetComman
                     AmdApuiGPUClkVisibility = Visibility.Collapsed;
 
                 if (Family.FAM < Family.RyzenFamily.Renoir) AmdSoftClkVisibility = Visibility.Visible;
-                
+
                 AmdCOVisibility = Visibility.Visible;
 
                 AmdCCD1COVisibility = AmdCOVisibility;
@@ -1294,6 +1427,19 @@ public partial class CustomPresetsViewModel : PageViewModel, ICustomPresetComman
                             ResScaleIndex = (int)ResScaleIndex,
 
                             powerMode = (int)PowerModeIndex,
+                            windowsPowerPlan = WindowsPowerPlanGuid ?? "",
+                            nvidiaDlppc = NvidiaDlppcIndex,
+                            tongfangUsbPower = TongfangUsbPowerIndex,
+                            isNvidiaSmiGpuClock = IsNvidiaSmiGpuClockEnabled,
+                            nvidiaSmiGpuClockMin = (int)NvidiaSmiGpuClockMin,
+                            nvidiaSmiGpuClockMax = (int)NvidiaSmiGpuClockMax,
+                            nvidiaSmiGpuClockMode = NvidiaSmiGpuClockMode,
+                            isNvidiaSmiMemClock = IsNvidiaSmiMemClockEnabled,
+                            nvidiaSmiMemClockMin = (int)NvidiaSmiMemClockMin,
+                            nvidiaSmiMemClockMax = (int)NvidiaSmiMemClockMax,
+                            isNvidiaSmiPowerLimit = IsNvidiaSmiPowerLimitEnabled,
+                            nvidiaSmiPowerLimit = (int)NvidiaSmiPowerLimit,
+                            isNvidiaSmiResetClocks = IsNvidiaSmiResetClocksEnabled,
                             windowsBoostMode = WindowsBoostModeIndex,
                             isWindowsMinState = (bool)IsWindowsMinStateEnabled,
                             windowsMinState = (int)WindowsMinState,
@@ -1435,6 +1581,19 @@ public partial class CustomPresetsViewModel : PageViewModel, ICustomPresetComman
                             ResScaleIndex = (int)ResScaleIndex,
 
                             powerMode = (int)PowerModeIndex,
+                            windowsPowerPlan = WindowsPowerPlanGuid ?? "",
+                            nvidiaDlppc = NvidiaDlppcIndex,
+                            tongfangUsbPower = TongfangUsbPowerIndex,
+                            isNvidiaSmiGpuClock = IsNvidiaSmiGpuClockEnabled,
+                            nvidiaSmiGpuClockMin = (int)NvidiaSmiGpuClockMin,
+                            nvidiaSmiGpuClockMax = (int)NvidiaSmiGpuClockMax,
+                            nvidiaSmiGpuClockMode = NvidiaSmiGpuClockMode,
+                            isNvidiaSmiMemClock = IsNvidiaSmiMemClockEnabled,
+                            nvidiaSmiMemClockMin = (int)NvidiaSmiMemClockMin,
+                            nvidiaSmiMemClockMax = (int)NvidiaSmiMemClockMax,
+                            isNvidiaSmiPowerLimit = IsNvidiaSmiPowerLimitEnabled,
+                            nvidiaSmiPowerLimit = (int)NvidiaSmiPowerLimit,
+                            isNvidiaSmiResetClocks = IsNvidiaSmiResetClocksEnabled,
                             windowsBoostMode = WindowsBoostModeIndex,
                             isWindowsMinState = (bool)IsWindowsMinStateEnabled,
                             windowsMinState = (int)WindowsMinState,
@@ -1516,6 +1675,19 @@ public partial class CustomPresetsViewModel : PageViewModel, ICustomPresetComman
                             ResScaleIndex = (int)ResScaleIndex,
 
                             powerMode = (int)PowerModeIndex,
+                            windowsPowerPlan = WindowsPowerPlanGuid ?? "",
+                            nvidiaDlppc = NvidiaDlppcIndex,
+                            tongfangUsbPower = TongfangUsbPowerIndex,
+                            isNvidiaSmiGpuClock = IsNvidiaSmiGpuClockEnabled,
+                            nvidiaSmiGpuClockMin = (int)NvidiaSmiGpuClockMin,
+                            nvidiaSmiGpuClockMax = (int)NvidiaSmiGpuClockMax,
+                            nvidiaSmiGpuClockMode = NvidiaSmiGpuClockMode,
+                            isNvidiaSmiMemClock = IsNvidiaSmiMemClockEnabled,
+                            nvidiaSmiMemClockMin = (int)NvidiaSmiMemClockMin,
+                            nvidiaSmiMemClockMax = (int)NvidiaSmiMemClockMax,
+                            isNvidiaSmiPowerLimit = IsNvidiaSmiPowerLimitEnabled,
+                            nvidiaSmiPowerLimit = (int)NvidiaSmiPowerLimit,
+                            isNvidiaSmiResetClocks = IsNvidiaSmiResetClocksEnabled,
                             windowsBoostMode = WindowsBoostModeIndex,
                             isWindowsMinState = (bool)IsWindowsMinStateEnabled,
                             windowsMinState = (int)WindowsMinState,
@@ -1811,6 +1983,31 @@ public partial class CustomPresetsViewModel : PageViewModel, ICustomPresetComman
                     if (myPreset.displayHz <= RefreshRateOptions.Count) RefreshRateIndex = myPreset.displayHz;
 
                     PowerModeIndex = myPreset.powerMode;
+                    WindowsPowerPlanGuid = myPreset.windowsPowerPlan ?? "";
+                    // Resolve combo index from GUID
+                    if (!string.IsNullOrWhiteSpace(WindowsPowerPlanGuid) && WindowsPowerPlanGuids.Count > 0)
+                    {
+                        int idx = WindowsPowerPlanGuids.IndexOf(WindowsPowerPlanGuid);
+                        WindowsPowerPlanIndex = idx >= 0 ? idx : 0;
+                    }
+                    else
+                    {
+                        WindowsPowerPlanIndex = 0;
+                        WindowsPowerPlanGuid = "";
+                    }
+                    NvidiaDlppcIndex = myPreset.nvidiaDlppc;
+                    TongfangUsbPowerIndex = myPreset.tongfangUsbPower;
+                    IsNvidiaSmiGpuClockEnabled = myPreset.isNvidiaSmiGpuClock;
+                    NvidiaSmiGpuClockMin = myPreset.nvidiaSmiGpuClockMin;
+                    NvidiaSmiGpuClockMax = myPreset.nvidiaSmiGpuClockMax;
+                    NvidiaSmiGpuClockMode = myPreset.nvidiaSmiGpuClockMode;
+                    OnPropertyChanged(nameof(NvidiaSmiGpuModeComboIndex));
+                    IsNvidiaSmiMemClockEnabled = myPreset.isNvidiaSmiMemClock;
+                    NvidiaSmiMemClockMin = myPreset.nvidiaSmiMemClockMin;
+                    NvidiaSmiMemClockMax = myPreset.nvidiaSmiMemClockMax;
+                    IsNvidiaSmiPowerLimitEnabled = myPreset.isNvidiaSmiPowerLimit;
+                    NvidiaSmiPowerLimit = myPreset.nvidiaSmiPowerLimit;
+                    IsNvidiaSmiResetClocksEnabled = myPreset.isNvidiaSmiResetClocks;
                     WindowsBoostModeIndex = myPreset.windowsBoostMode;
                     IsWindowsMinStateEnabled = myPreset.isWindowsMinState;
                     WindowsMinState = myPreset.windowsMinState;
@@ -1934,6 +2131,31 @@ public partial class CustomPresetsViewModel : PageViewModel, ICustomPresetComman
                     if (myPreset.displayHz <= RefreshRateOptions.Count) RefreshRateIndex = myPreset.displayHz;
 
                     PowerModeIndex = myPreset.powerMode;
+                    WindowsPowerPlanGuid = myPreset.windowsPowerPlan ?? "";
+                    // Resolve combo index from GUID
+                    if (!string.IsNullOrWhiteSpace(WindowsPowerPlanGuid) && WindowsPowerPlanGuids.Count > 0)
+                    {
+                        int idx = WindowsPowerPlanGuids.IndexOf(WindowsPowerPlanGuid);
+                        WindowsPowerPlanIndex = idx >= 0 ? idx : 0;
+                    }
+                    else
+                    {
+                        WindowsPowerPlanIndex = 0;
+                        WindowsPowerPlanGuid = "";
+                    }
+                    NvidiaDlppcIndex = myPreset.nvidiaDlppc;
+                    TongfangUsbPowerIndex = myPreset.tongfangUsbPower;
+                    IsNvidiaSmiGpuClockEnabled = myPreset.isNvidiaSmiGpuClock;
+                    NvidiaSmiGpuClockMin = myPreset.nvidiaSmiGpuClockMin;
+                    NvidiaSmiGpuClockMax = myPreset.nvidiaSmiGpuClockMax;
+                    NvidiaSmiGpuClockMode = myPreset.nvidiaSmiGpuClockMode;
+                    OnPropertyChanged(nameof(NvidiaSmiGpuModeComboIndex));
+                    IsNvidiaSmiMemClockEnabled = myPreset.isNvidiaSmiMemClock;
+                    NvidiaSmiMemClockMin = myPreset.nvidiaSmiMemClockMin;
+                    NvidiaSmiMemClockMax = myPreset.nvidiaSmiMemClockMax;
+                    IsNvidiaSmiPowerLimitEnabled = myPreset.isNvidiaSmiPowerLimit;
+                    NvidiaSmiPowerLimit = myPreset.nvidiaSmiPowerLimit;
+                    IsNvidiaSmiResetClocksEnabled = myPreset.isNvidiaSmiResetClocks;
                     WindowsBoostModeIndex = myPreset.windowsBoostMode;
                     IsWindowsMinStateEnabled = myPreset.isWindowsMinState;
                     WindowsMinState = myPreset.windowsMinState;
@@ -1993,6 +2215,31 @@ public partial class CustomPresetsViewModel : PageViewModel, ICustomPresetComman
                     if (myPreset.displayHz <= RefreshRateOptions.Count) RefreshRateIndex = myPreset.displayHz;
 
                     PowerModeIndex = myPreset.powerMode;
+                    WindowsPowerPlanGuid = myPreset.windowsPowerPlan ?? "";
+                    // Resolve combo index from GUID
+                    if (!string.IsNullOrWhiteSpace(WindowsPowerPlanGuid) && WindowsPowerPlanGuids.Count > 0)
+                    {
+                        int idx = WindowsPowerPlanGuids.IndexOf(WindowsPowerPlanGuid);
+                        WindowsPowerPlanIndex = idx >= 0 ? idx : 0;
+                    }
+                    else
+                    {
+                        WindowsPowerPlanIndex = 0;
+                        WindowsPowerPlanGuid = "";
+                    }
+                    NvidiaDlppcIndex = myPreset.nvidiaDlppc;
+                    TongfangUsbPowerIndex = myPreset.tongfangUsbPower;
+                    IsNvidiaSmiGpuClockEnabled = myPreset.isNvidiaSmiGpuClock;
+                    NvidiaSmiGpuClockMin = myPreset.nvidiaSmiGpuClockMin;
+                    NvidiaSmiGpuClockMax = myPreset.nvidiaSmiGpuClockMax;
+                    NvidiaSmiGpuClockMode = myPreset.nvidiaSmiGpuClockMode;
+                    OnPropertyChanged(nameof(NvidiaSmiGpuModeComboIndex));
+                    IsNvidiaSmiMemClockEnabled = myPreset.isNvidiaSmiMemClock;
+                    NvidiaSmiMemClockMin = myPreset.nvidiaSmiMemClockMin;
+                    NvidiaSmiMemClockMax = myPreset.nvidiaSmiMemClockMax;
+                    IsNvidiaSmiPowerLimitEnabled = myPreset.isNvidiaSmiPowerLimit;
+                    NvidiaSmiPowerLimit = myPreset.nvidiaSmiPowerLimit;
+                    IsNvidiaSmiResetClocksEnabled = myPreset.isNvidiaSmiResetClocks;
                     WindowsBoostModeIndex = myPreset.windowsBoostMode;
                     IsWindowsMinStateEnabled = myPreset.isWindowsMinState;
                     WindowsMinState = myPreset.windowsMinState;
@@ -2217,4 +2464,17 @@ public partial class CustomPresetsViewModel : PageViewModel, ICustomPresetComman
             UndoVisibility = value ? Visibility.Visible : Visibility.Collapsed;
         }
 
+        partial void OnNvidiaDlppcIndexChanged(int value) => OnPropertyChanged(nameof(NvidiaDlppcComboIndex));
+        partial void OnNvidiaSmiGpuClockModeChanged(int value) => OnPropertyChanged(nameof(NvidiaSmiGpuModeComboIndex));
+        partial void OnTongfangUsbPowerIndexChanged(int value) => OnPropertyChanged(nameof(TongfangUsbPowerComboIndex));
+
+        partial void OnWindowsPowerPlanIndexChanged(int value)
+        {
+            if (value >= 0 && value < WindowsPowerPlanGuids.Count)
+                WindowsPowerPlanGuid = WindowsPowerPlanGuids[value];
+            else
+                WindowsPowerPlanGuid = "";
+        }
+
 }
+

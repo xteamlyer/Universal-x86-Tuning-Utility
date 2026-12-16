@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -106,7 +106,7 @@ internal static class AutomationCommands
             {
                 var options = SMUCommands.commands.Select(command => command.Item1)
                     .Where(name => IsRawSmuParameter(name) && RyzenManualTuning.SupportsParameter(Family.FAM, name))
-                    .Concat(new[] { "Win-Power", "Win-CPU" });
+                    .Concat(new[] { "Win-Power", "Win-PowerPlan", "Win-CPU", "NVIDIA-DLPPC", "NVIDIA-SMI", "Tongfang-USBPower" });
                 if (Family.TYPE == Family.ProcessorType.Intel)
                     options = options.Concat(IntelTuningCommands.Core.Concat(IntelTuningCommands.Advanced)
                         .Where(name => IntelTuningCommands.IsAvailable(name, Family.CPUModel)));
@@ -205,6 +205,10 @@ internal static class AutomationCommands
     internal static bool IsSupportedRaw(string name, string value)
     {
         if (name == "Win-Power") return value is "0" or "1" or "2";
+        if (name == "Win-PowerPlan") return !string.IsNullOrWhiteSpace(value);
+        if (name == "NVIDIA-DLPPC") return value is "0" or "1" or "true" or "false" or "on" or "off";
+        if (name == "Tongfang-USBPower") return value is "0" or "1" or "true" or "false" or "on" or "off";
+        if (name == "NVIDIA-SMI") return !string.IsNullOrWhiteSpace(value);
         if (name == "Win-CPU")
         {
             var values = value.Split(',');

@@ -24,6 +24,25 @@ public interface ICustomPresetCommandState
     int RefreshRateIndex { get; }
     Visibility PowerModeVisibility { get; }
     int PowerModeIndex { get; }
+    /// <summary>Empty or null = do not change power plan. Otherwise GUID or SCHEME_* alias.</summary>
+    string? WindowsPowerPlanGuid { get; }
+    /// <summary>-1 skip, 0 disable, 1 enable.</summary>
+    int NvidiaDlppcIndex { get; }
+    Visibility NvidiaDlppcVisibility { get; }
+    /// <summary>-1 skip, 0 disable, 1 enable.</summary>
+    int TongfangUsbPowerIndex { get; }
+    Visibility TongfangUsbPowerVisibility { get; }
+    Visibility NvidiaSmiVisibility { get; }
+    bool IsNvidiaSmiGpuClockEnabled { get; }
+    double NvidiaSmiGpuClockMin { get; }
+    double NvidiaSmiGpuClockMax { get; }
+    int NvidiaSmiGpuClockMode { get; }
+    bool IsNvidiaSmiMemClockEnabled { get; }
+    double NvidiaSmiMemClockMin { get; }
+    double NvidiaSmiMemClockMax { get; }
+    bool IsNvidiaSmiPowerLimitEnabled { get; }
+    double NvidiaSmiPowerLimit { get; }
+    bool IsNvidiaSmiResetClocksEnabled { get; }
     int WindowsBoostModeIndex { get; }
     bool IsWindowsMinStateEnabled { get; }
     double WindowsMinState { get; }
@@ -217,6 +236,39 @@ public sealed class PresetCommandBuilder : IPresetCommandBuilder
             if (state.RefreshRateVisibility == Visibility.Visible && state.RefreshRateIndex > 0) commandValues = commandValues + $"--Refresh-Rate={hardware.RefreshRates[state.RefreshRateIndex - 1]} ";
 
             if (state.PowerModeVisibility == Visibility.Visible && state.PowerModeIndex > 0) commandValues = commandValues + $"--Win-Power={state.PowerModeIndex - 1} ";
+            if (!string.IsNullOrWhiteSpace(state.WindowsPowerPlanGuid))
+                commandValues = commandValues + $"--Win-PowerPlan={state.WindowsPowerPlanGuid.Trim()} ";
+            if (state.NvidiaDlppcVisibility == Visibility.Visible && state.NvidiaDlppcIndex >= 0)
+                commandValues = commandValues + $"--NVIDIA-DLPPC={state.NvidiaDlppcIndex} ";
+            if (state.TongfangUsbPowerVisibility == Visibility.Visible && state.TongfangUsbPowerIndex >= 0)
+                commandValues = commandValues + $"--Tongfang-USBPower={state.TongfangUsbPowerIndex} ";
+            if (state.NvidiaSmiVisibility == Visibility.Visible)
+            {
+                var smi = new System.Text.StringBuilder();
+                if (state.IsNvidiaSmiResetClocksEnabled)
+                    smi.Append("RESET");
+                if (state.IsNvidiaSmiGpuClockEnabled && state.NvidiaSmiGpuClockMin > 0)
+                {
+                    if (smi.Length > 0) smi.Append('|');
+                    var max = state.NvidiaSmiGpuClockMax > 0 ? state.NvidiaSmiGpuClockMax : state.NvidiaSmiGpuClockMin;
+                    smi.Append($"LGC={state.NvidiaSmiGpuClockMin},{max}");
+                    if (state.NvidiaSmiGpuClockMode >= 0)
+                        smi.Append($";mode={state.NvidiaSmiGpuClockMode}");
+                }
+                if (state.IsNvidiaSmiMemClockEnabled && state.NvidiaSmiMemClockMin > 0)
+                {
+                    if (smi.Length > 0) smi.Append('|');
+                    var max = state.NvidiaSmiMemClockMax > 0 ? state.NvidiaSmiMemClockMax : state.NvidiaSmiMemClockMin;
+                    smi.Append($"LMC={state.NvidiaSmiMemClockMin},{max}");
+                }
+                if (state.IsNvidiaSmiPowerLimitEnabled && state.NvidiaSmiPowerLimit > 0)
+                {
+                    if (smi.Length > 0) smi.Append('|');
+                    smi.Append($"PL={state.NvidiaSmiPowerLimit}");
+                }
+                if (smi.Length > 0)
+                    commandValues = commandValues + $"--NVIDIA-SMI={smi} ";
+            }
 
             var windowsBoostMode = state.WindowsBoostModeIndex > 0 ? state.WindowsBoostModeIndex - 1 : -1;
             var windowsMinState = state.IsWindowsMinStateEnabled == true ? (int)state.WindowsMinState : -1;
